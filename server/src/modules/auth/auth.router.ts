@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router } from 'express';
 import {
   createPermission,
   createRole,
@@ -6,40 +6,23 @@ import {
   logout,
   refreshToken,
   register,
-} from "./auth.controller";
-import { validateBody } from "../../middlewares/validateBody";
-import { asyncHandler } from "../../utils/asyncHandler";
+} from './auth.controller';
+import { validateBody } from '../../middlewares/validateBody';
 import {
   createPermissionSchema,
   createRoleSchema,
   loginSchema,
   refreshTokenSchema,
   registerSchema,
-} from "./schema";
+} from './schema';
 
 const router = Router();
 
-router.post("/login", validateBody(loginSchema), asyncHandler(login));
-router.post(
-  "/refresh-token",
-  validateBody(refreshTokenSchema),
-  asyncHandler(refreshToken),
-);
-router.post(
-  "/logout",
-  validateBody(refreshTokenSchema),
-  asyncHandler(logout),
-);
-router.post("/register", validateBody(registerSchema), asyncHandler(register));
-router.post(
-  "/create-role",
-  validateBody(createRoleSchema),
-  asyncHandler(createRole),
-);
-router.post(
-  "/create-permission",
-  validateBody(createPermissionSchema),
-  asyncHandler(createPermission),
-);
+router.post('/login', validateBody(loginSchema), login);
+router.post('/refresh-token', validateBody(refreshTokenSchema), refreshToken);
+router.post('/logout', validateBody(refreshTokenSchema), logout);
+router.post('/register', validateBody(registerSchema), register);
+router.post('/create-role', validateBody(createRoleSchema), createRole);
+router.post('/create-permission', validateBody(createPermissionSchema), createPermission);
 
 export default router;

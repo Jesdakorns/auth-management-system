@@ -1,15 +1,14 @@
-import bcrypt from "bcrypt";
-import crypto from "crypto";
-import { Request } from "express";
-import jwt from "jsonwebtoken";
-import prisma from "../../database/prisma";
-import { Prisma } from "../../generated/prisma/client";
-import { AppError } from "../../middlewares/errorHandler";
-import { IRegisterSchema, TCreateRoleSchema } from "./schema";
-import { JWT_SECRET } from "../../config/constants";
+import bcrypt from 'bcrypt';
+import crypto from 'crypto';
+import type { Request } from 'express';
+import jwt from 'jsonwebtoken';
+import prisma from '../../database/prisma';
+import { Prisma } from '../../generated/prisma/client';
+import type { IRegisterSchema, TCreateRoleSchema } from './schema';
+import { JWT_SECRET } from '../../config/constants';
+import { AppError } from '../../common/errors/appError';
 
-const hashToken = (token: string) =>
-  crypto.createHash("sha256").update(token).digest("hex");
+const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
 interface IJwtGenerate {
   id: number;
@@ -17,12 +16,12 @@ interface IJwtGenerate {
 }
 
 const jwtGenerate = ({ id, email }: IJwtGenerate) => {
-  const accessToken = jwt.sign({ id, email }, JWT_SECRET, { expiresIn: "20s" });
+  const accessToken = jwt.sign({ id, email }, JWT_SECRET, { expiresIn: '20s' });
   return accessToken;
 };
 
 const jwtRefreshTokenGenerate = ({ id, email }: IJwtGenerate) => {
-  const refreshToken = jwt.sign({ id, email }, JWT_SECRET, { expiresIn: "7d" });
+  const refreshToken = jwt.sign({ id, email }, JWT_SECRET, { expiresIn: '7d' });
 
   return refreshToken;
 };
@@ -30,15 +29,14 @@ const jwtRefreshTokenGenerate = ({ id, email }: IJwtGenerate) => {
 const validateCredentials = async (email: string, password: string) => {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || !(await bcrypt.compare(password, user.password)))
-    throw new AppError(401, "", "Invalid email or password");
-  if (user.status === "inactive")
-    throw new AppError(403, "", "Account is disabled");
+    throw new AppError(401, '', 'Invalid email or password');
+  if (user.status === 'inactive') throw new AppError(403, '', 'Account is disabled');
   return user;
 };
 
 export const loginService = async (req: Request) => {
   const { email, password } = req.body;
-  const userAgent = req.headers["user-agent"];
+  const userAgent = req.headers['user-agent'];
 
   const user = await validateCredentials(email, password);
 
@@ -81,14 +79,14 @@ export const loginService = async (req: Request) => {
 
 export const refreshTokenService = async (req: Request) => {
   const { refreshToken } = req.body;
-  const userAgent = req.headers["user-agent"];
+  const userAgent = req.headers['user-agent'];
   try {
     jwt.verify(refreshToken, JWT_SECRET);
   } catch (err) {
     if (err instanceof jwt.TokenExpiredError) {
-      throw new AppError(401, "", "Refresh token has expired");
+      throw new AppError(401, '', 'Refresh token has expired');
     }
-    throw new AppError(401, "", "Invalid refresh token");
+    throw new AppError(401, '', 'Invalid refresh token');
   }
 
   const tokenHash = hashToken(refreshToken);
@@ -99,30 +97,30 @@ export const refreshTokenService = async (req: Request) => {
     },
   });
 
-  if (!session) throw new AppError(401, "", "Invalid refresh token");
+  if (!session) throw new AppError(401, '', 'Invalid refresh token');
 
   if (session.isRevoked) {
     await prisma.userSession.updateMany({
       where: { userId: session.userId, isRevoked: false },
       data: { isRevoked: true },
     });
-    throw new AppError(401, "", "Refresh token reuse detected");
+    throw new AppError(401, '', 'Refresh token reuse detected');
   }
 
   if (session.expiresAt < new Date()) {
-    throw new AppError(401, "", "Refresh token has expired");
+    throw new AppError(401, '', 'Refresh token has expired');
   }
 
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: session.userId },
   });
 
-  if (user.status === "inactive") {
+  if (user.status === 'inactive') {
     await prisma.userSession.update({
       where: { id: session.id },
       data: { isRevoked: true },
     });
-    throw new AppError(403, "", "Account is disabled");
+    throw new AppError(403, '', 'Account is disabled');
   }
 
   const accessToken = jwtGenerate(user);
@@ -139,7 +137,7 @@ export const refreshTokenService = async (req: Request) => {
       data: {
         userId: user.id,
         refreshTokenHash: newTokenHash,
-        userAgent: req.headers["user-agent"],
+        userAgent: req.headers['user-agent'],
         ipAddress: req.ip,
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         rotatedFrom: tokenHash,
@@ -157,44 +155,29 @@ export const registerService = async ({ email, password }: IRegisterSchema) => {
       data: { email, password: passwordHash },
     });
   } catch (error: unknown) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      throw new AppError(409, "2002", "Email already in use");
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new AppError(409, '2002', 'Email already in use');
     }
     throw error;
   }
 };
 
-export const createRoleService = async ({
-  name,
-  description,
-}: TCreateRoleSchema) => {
+export const createRoleService = async ({ name, description }: TCreateRoleSchema) => {
   try {
     return await prisma.role.create({ data: { name, description } });
   } catch (error: unknown) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      throw new AppError(409, "2002", "Role name already exists");
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new AppError(409, '2002', 'Role name already exists');
     }
     throw error;
   }
 };
-export const createPermissionService = async ({
-  name,
-  description,
-}: TCreateRoleSchema) => {
+export const createPermissionService = async ({ name, description }: TCreateRoleSchema) => {
   try {
     return await prisma.permission.create({ data: { name, description } });
   } catch (error: unknown) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      throw new AppError(409, "2002", "Permission name already exists");
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new AppError(409, '2002', 'Permission name already exists');
     }
     throw error;
   }
@@ -208,7 +191,7 @@ export const logoutService = async (refreshToken: string) => {
   });
 
   if (!session || session.isRevoked) {
-    throw new AppError(401, "", "Invalid refresh token");
+    throw new AppError(401, '', 'Invalid refresh token');
   }
 
   await prisma.userSession.update({

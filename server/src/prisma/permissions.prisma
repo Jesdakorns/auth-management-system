@@ -6,7 +6,7 @@ model Permission {
     createdAt   DateTime @default(now()) @map("created_at")
     updatedAt   DateTime @updatedAt @map("updated_at")
 
-    role RolePermission[]
+    roles RolePermission[]
 
     @@map("permission")
 }

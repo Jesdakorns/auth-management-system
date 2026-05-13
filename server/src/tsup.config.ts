@@ -1,10 +1,10 @@
-import { defineConfig } from "tsup";
+import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ["server.ts"],
-  format: ["cjs"],
-  outDir: "dist",
+  entry: ['server.ts'],
+  format: ['cjs'],
+  outDir: 'dist',
   clean: true,
-  platform: "node",
+  platform: 'node',
   shims: true,
 });
