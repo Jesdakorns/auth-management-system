@@ -1,0 +1,14 @@
+services:
+  app:
+    build:
+      target: dev
+
+    env_file:
+      - .env.development
+
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/generated
+
+    command: sh -c "NODE_ENV=development yarn prisma migrate deploy && NODE_ENV=development yarn tsx --watch server.ts"

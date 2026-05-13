@@ -1,0 +1,12 @@
+model Permission {
+    id          Int      @id @default(autoincrement())
+    name        String   @unique @db.VarChar(255)
+    description String?  @db.Text
+    status      Status   @default(active)
+    createdAt   DateTime @default(now()) @map("created_at")
+    updatedAt   DateTime @updatedAt @map("updated_at")
+
+    role RolePermission[]
+
+    @@map("permission")
+}
