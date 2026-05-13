@@ -1,8 +1,8 @@
-import cors from "cors";
-import express from "express";
-import { errorHandler } from "./middlewares/errorHandler";
-import { requestLogger } from "./middlewares/requestLogger";
-import router from "./router";
+import cors from 'cors';
+import express from 'express';
+import { errorResponse } from './common/errors/errorResponse';
+import { requestLogger } from './middlewares/requestLogger';
+import router from './router';
 
 const app = express();
 
@@ -13,6 +13,6 @@ app.use(requestLogger);
 
 app.use(router);
 
-app.use(errorHandler);
+app.use(errorResponse);
 
 export default app;
